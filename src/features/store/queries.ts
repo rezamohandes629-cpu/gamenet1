@@ -30,7 +30,17 @@ export async function getFeaturedProducts(limit = 4): Promise<ProductCardData[]>
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products);
+  try {
+    return await loadFeaturedProducts(limit);
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): render no products, briefly.
+    console.warn("[store] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
 
+async function loadFeaturedProducts(limit: number): Promise<ProductCardData[]> {
   const rows = await db.product.findMany({
     where: { status: "ACTIVE", isFeatured: true },
     // Order set in Admin → تنظیمات سایت → فروش.
@@ -77,7 +87,16 @@ export async function getShopCategories(): Promise<ShopCategory[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products);
+  try {
+    return await loadShopCategories();
+  } catch {
+    console.warn("[store] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
 
+async function loadShopCategories(): Promise<ShopCategory[]> {
   const rows = await db.category.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -108,7 +127,16 @@ export async function getShopProducts(filters: ShopFilters): Promise<{ items: Pr
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products);
+  try {
+    return await loadShopProducts(filters);
+  } catch {
+    console.warn("[store] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return { items: [], total: 0 };
+  }
+}
 
+async function loadShopProducts(filters: ShopFilters): Promise<{ items: ProductCardData[]; total: number }> {
   let categoryIds: string[] | undefined;
   if (filters.category) {
     const cat = await db.category.findFirst({

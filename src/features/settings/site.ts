@@ -13,7 +13,14 @@ export async function getSiteSettings<G extends SiteGroupKey>(group: G): Promise
   cacheLife("days");
   cacheTag(CACHE_TAGS.settings);
   const defaults = groupDefaults(group);
-  const row = await db.siteSetting.findUnique({ where: { key: `site.${group}` } });
+  let row: { value: unknown } | null = null;
+  try {
+    row = await db.siteSetting.findUnique({ where: { key: `site.${group}` } });
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway) or not migrated yet: serve defaults, briefly.
+    console.warn("[settings] DB unavailable, using defaults");
+    cacheLife("seconds");
+  }
   const parsed = groupSchema(group).partial().safeParse(row?.value ?? {});
   const saved = (parsed.success ? parsed.data : {}) as Record<string, string | undefined>;
   const out: Record<string, string> = { ...defaults };

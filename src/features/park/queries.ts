@@ -19,6 +19,17 @@ export async function getActiveAttractions(): Promise<PublicAttraction[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.park);
+  try {
+    return await loadActiveAttractions();
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): render no attractions, briefly.
+    console.warn("[park] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
+
+async function loadActiveAttractions(): Promise<PublicAttraction[]> {
   const rows = await db.parkAttraction.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

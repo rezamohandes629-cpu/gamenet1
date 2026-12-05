@@ -11,7 +11,15 @@ export async function getSectionVisibility(): Promise<SectionVisibility> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.settings);
-  const row = await db.siteSetting.findUnique({ where: { key: SECTIONS_KEY } });
+  let row: { value: unknown } | null = null;
+  try {
+    row = await db.siteSetting.findUnique({ where: { key: SECTIONS_KEY } });
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway) or not migrated yet: show all sections, briefly.
+    console.warn("[settings] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return sectionVisibilitySchema.parse({});
+  }
   const parsed = sectionVisibilitySchema.safeParse(row?.value ?? {});
   return parsed.success ? parsed.data : sectionVisibilitySchema.parse({});
 }

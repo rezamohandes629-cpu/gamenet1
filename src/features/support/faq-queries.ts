@@ -9,12 +9,19 @@ export async function getActiveFaqs(): Promise<FaqItem[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.faq);
-  return db.supportFaq.findMany({
-    where: { isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, question: true, answer: true, keywords: true },
-    take: 300,
-  });
+  try {
+    return await db.supportFaq.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, question: true, answer: true, keywords: true },
+      take: 300,
+    });
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): no suggestions, briefly.
+    console.warn("[support] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
 }
 
 /** All FAQs with stats for the admin page. */
