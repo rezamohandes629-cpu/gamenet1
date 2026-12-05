@@ -12,7 +12,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const cli = path.join(path.dirname(createRequire(import.meta.url).resolve("prisma/package.json")), "build", "index.js");
-const generate = (env = {}) => spawnSync(process.execPath, [cli, "generate"], { stdio: "inherit", env: { ...process.env, ...env } }).status === 0;
+// `prisma generate` never connects to the database, but prisma.config.ts requires DATABASE_URL to be non-empty.
+// Use a placeholder only when no real value is available (e.g. during the Docker/Railpack build).
+const baseEnv = { ...process.env };
+if (!baseEnv.DATABASE_URL) baseEnv.DATABASE_URL = "postgresql://placeholder:placeholder@localhost:5432/placeholder";
+const generate = (env = {}) => spawnSync(process.execPath, [cli, "generate"], { stdio: "inherit", env: { ...baseEnv, ...env } }).status === 0;
 
 if (generate()) process.exit(0);
 
