@@ -18,7 +18,17 @@ export async function getLatestNews(limit = 3): Promise<NewsCardData[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CACHE_TAGS.news);
+  try {
+    return await loadLatestNews(limit);
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): render an empty list, briefly.
+    console.warn("[news] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
 
+async function loadLatestNews(limit: number): Promise<NewsCardData[]> {
   const rows = await db.newsPost.findMany({
     where: { status: "PUBLISHED", publishedAt: { lte: new Date() } },
     orderBy: { publishedAt: "desc" },
@@ -68,6 +78,16 @@ export async function getNewsCategories(): Promise<{ id: string; name: string; s
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.news);
+  try {
+    return await loadNewsCategories();
+  } catch {
+    console.warn("[news] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
+
+async function loadNewsCategories(): Promise<{ id: string; name: string; slug: string; count: number }[]> {
   const rows = await db.newsCategory.findMany({
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: { id: true, name: true, slug: true, _count: { select: { posts: { where: { status: "PUBLISHED" } } } } },
@@ -79,6 +99,16 @@ export async function getNewsList(filters: { category: string | null; page: numb
   "use cache";
   cacheLife("minutes");
   cacheTag(CACHE_TAGS.news);
+  try {
+    return await loadNewsList(filters);
+  } catch {
+    console.warn("[news] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return { items: [], total: 0, featured: null };
+  }
+}
+
+async function loadNewsList(filters: { category: string | null; page: number }): Promise<{ items: NewsCardData[]; total: number; featured: NewsCardData | null }> {
   const where = {
     status: "PUBLISHED" as const,
     publishedAt: { lte: new Date() },

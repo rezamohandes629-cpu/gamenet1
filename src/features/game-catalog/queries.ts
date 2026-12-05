@@ -16,7 +16,17 @@ export async function getCatalogStats(): Promise<CatalogPlatformStats[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog);
+  try {
+    return await loadCatalogStats();
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): show empty platforms, briefly.
+    console.warn("[catalog] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return (["PS4", "PS5"] as const).map((platform) => ({ platform, gameCount: 0, recentCoverKeys: [] }));
+  }
+}
 
+async function loadCatalogStats(): Promise<CatalogPlatformStats[]> {
   const platforms: CatalogPlatformKey[] = ["PS4", "PS5"];
   return Promise.all(
     platforms.map(async (platform) => {
@@ -57,6 +67,16 @@ export async function getCatalogPlatform(platform: CatalogPlatformKey): Promise<
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog);
+  try {
+    return await loadCatalogPlatform(platform);
+  } catch {
+    console.warn("[catalog] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return { categories: [], games: [] };
+  }
+}
+
+async function loadCatalogPlatform(platform: CatalogPlatformKey): Promise<CatalogPlatformView> {
   const [categories, games] = await Promise.all([
     db.catalogCategory.findMany({ where: { platform }, orderBy: [{ isDefault: "asc" }, { position: "asc" }, { id: "asc" }], select: { id: true, name: true, isDefault: true } }),
     db.catalogGame.findMany({

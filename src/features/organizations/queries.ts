@@ -18,6 +18,17 @@ export async function getActiveOrganizations(): Promise<PublicOrganization[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.organizations);
+  try {
+    return await loadActiveOrganizations();
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): render an empty strip, briefly.
+    console.warn("[organizations] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
+
+async function loadActiveOrganizations(): Promise<PublicOrganization[]> {
   const rows = await db.contractOrganization.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

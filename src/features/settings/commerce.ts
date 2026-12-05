@@ -19,7 +19,15 @@ export async function getCommerceSettings(): Promise<CommerceSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.settings);
-  const row = await db.siteSetting.findUnique({ where: { key: COMMERCE_KEY } });
+  let row: { value: unknown } | null = null;
+  try {
+    row = await db.siteSetting.findUnique({ where: { key: COMMERCE_KEY } });
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway) or not migrated yet: use defaults, briefly.
+    console.warn("[settings] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return commerceSettingsSchema.parse({});
+  }
   const parsed = commerceSettingsSchema.safeParse(row?.value ?? {});
   return parsed.success ? parsed.data : commerceSettingsSchema.parse({});
 }

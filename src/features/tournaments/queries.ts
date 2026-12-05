@@ -157,6 +157,17 @@ export async function getPublicTournaments(): Promise<TournamentCard[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CACHE_TAGS.tournaments);
+  try {
+    return await loadPublicTournaments();
+  } catch {
+    // DB not reachable (e.g. during `next build` on Railway): render an empty list, briefly.
+    console.warn("[tournaments] DB unavailable, using defaults");
+    cacheLife("seconds");
+    return [];
+  }
+}
+
+async function loadPublicTournaments(): Promise<TournamentCard[]> {
   const rows = await db.tournament.findMany({
     where: { status: { in: [...PUBLIC_STATUSES] } },
     orderBy: [{ startsAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
