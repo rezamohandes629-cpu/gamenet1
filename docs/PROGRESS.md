@@ -1,5 +1,13 @@
 # Progress Log
 
+## 2026-12-05 (85) — `pnpm install` no longer fails without DATABASE_URL
+
+- Railway's build ran `pnpm install` (→ `postinstall` → `scripts/prisma-generate.mjs`) before any variables were set and failed with «Cannot resolve environment variable: DATABASE_URL». `prisma generate` does not connect to the database, so the script now falls back to a placeholder URL when `DATABASE_URL` is empty. The real `DATABASE_URL` is still required at run time (`pnpm db:deploy`, `pnpm start`).
+
+## 2026-12-05 (84) — GitHub Actions «Check» workflow
+
+- New `.github/workflows/check.yml`: on every push / pull request (or manually: Actions → Check → Run workflow) GitHub installs the project, applies the migrations to a throw-away PostgreSQL 16, then runs typecheck, lint, unit tests and `pnpm build`. Lets the owner test without Node on his own computer. Not run yet — the first run may show errors in the 79–83 work that was written without dependencies.
+
 ## 2026-12-04 (83) — «شانس» mode: organizer sets chances for hand-added players and reserves
 
 - Add-player form (manual / in-person sign-up) has «تعداد شانس» (1..N) when the tournament uses the «شانس» mode. Every row in the participants list has a chance selector before the start (works for hand-added players and for admitted reserves, who join with 1 chance); after the start it shows «× شانس». New action `setParticipantChances` (before the start only; same permission as other participant edits). Bulk add still gives 1 chance.

@@ -55,7 +55,9 @@ Shop + cart + checkout + orders (Bale wallet gateway, test token so far) · news
 - **«شانس» mode design** — admin sets N chances; the system makes N double-elimination tables inside one tournament; a player buys chances at registration (one table per chance, same name); admin sets how many advance per table; then a single-elimination «فینال قهرمانان». A player who qualifies from two tables may appear twice there (owner approved).
 - **Start preview for every format** (PROGRESS 82): the preview card before the start shows all rounds / league weeks / groups + knockout placeholders / «شانس» tables + champions' final; untested with vitest/build.
 - **«شانس» extras** (PROGRESS 83): organizer can set chances for hand-added players and reserves (form + per-row selector before the start).
-- **Last PROGRESS entry: 83** (next entry = 84).
+- **CI check** (PROGRESS 84): `.github/workflows/check.yml` runs migrations + typecheck + lint + tests + build on GitHub after each push; owner reads the result in the repo → Actions.
+- **Railway test deploy** (PROGRESS 85): test repo `rezamohandes629-cpu/gamenet1` connected to Railway; `postinstall` no longer needs `DATABASE_URL`. Railway service variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `AUTH_SECRET`, `APP_URL`, `NODE_ENV=production`; build `pnpm build`, start `pnpm db:deploy && pnpm start`.
+- **Last PROGRESS entry: 85** (next entry = 86).
 
 ## GameNet software ↔ site (latest work, 2026-11-11)
 - Plan features `GAMENET_APP` («نرم‌افزار مدیریت گیم‌نت») and `GAMENET_REMOTE`; code `src/features/gamenet-license/` (owner's patch). Partner creates the app account with own username/password in the partner panel; end date/remote/status follow the site subscription (after purchase, grant, cancel, approve/suspend, and daily maintenance).
